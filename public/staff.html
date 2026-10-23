@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>Staff Dashboard</h1>
+        <p class="muted compact">Operations overview</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="/profile.html" class="btn secondary">My Profile</a>
+        <button id="logoutBtn" class="btn danger">Logout</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="welcome-row">
+        <div class="dashboard-avatar">
+          <img id="staffAvatar" class="profile-picture hidden" alt="Staff profile picture" />
+          <span id="staffAvatarFallback" class="profile-picture-fallback">S</span>
+        </div>
+        <div>
+          <h2>Welcome, <span id="staffName">...</span></h2>
+          <p class="muted">Signed in as <strong id="staffEmail"></strong></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card staff-overview">
+      <div>
+        <h2>Staff Overview</h2>
+        <p class="muted compact">Registered user accounts</p>
+      </div>
+      <p id="registeredUserCount" class="overview-count" aria-live="polite">Loading...</p>
+    </section>
+
+    <section class="card">
+      <h2>Staff Tools</h2>
+      <ul class="feature-list">
+        <li>Review submitted records</li>
+        <li>Update content and announcements</li>
+        <li>Reply to user inquiries</li>
+        <li>Help maintain the service experience</li>
+      </ul>
+      <p class="muted">Staff members cannot manage user accounts.</p>
+    </section>
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+
+    if (!currentUser || currentUser.role !== 'staff') {
+      window.location.href = '/login.html';
+    } else {
+      document.getElementById('staffName').textContent = currentUser.name;
+      document.getElementById('staffEmail').textContent = currentUser.email;
+      const avatar = document.getElementById('staffAvatar');
+      const avatarFallback = document.getElementById('staffAvatarFallback');
+      if (currentUser.avatarDataUrl) {
+        avatar.src = currentUser.avatarDataUrl;
+        avatar.classList.remove('hidden');
+        avatarFallback.classList.add('hidden');
+      } else {
+        avatarFallback.textContent = currentUser.name.trim().charAt(0).toUpperCase() || 'S';
+      }
+
+      loadRegisteredUserCount();
+    }
+
+    async function loadRegisteredUserCount() {
+      const countElement = document.getElementById('registeredUserCount');
+
+      try {
+        const response = await fetch('/api/users');
+        if (!response.ok) {
+          throw new Error(`Request failed with status ${response.status}`);
+        }
+
+        const users = await response.json();
+        if (!Array.isArray(users)) {
+          throw new Error('Unexpected user list response');
+        }
+
+        const regularUserCount = users.filter((user) => user.role === 'user').length;
+        countElement.textContent = regularUserCount.toLocaleString();
+      } catch (error) {
+        countElement.textContent = 'Unavailable';
+        countElement.classList.add('error');
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('currentUser');
+      window.location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

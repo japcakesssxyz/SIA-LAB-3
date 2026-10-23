@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile - Role-Based Lab</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>My Profile</h1>
+        <p class="muted compact">Manage your account information</p>
+      </div>
+      <div class="topbar-actions">
+        <a id="dashboardLink" class="btn secondary" href="/user.html">Dashboard</a>
+        <button id="logoutBtn" class="btn danger">Logout</button>
+      </div>
+    </header>
+
+    <section class="card profile-layout">
+      <div class="profile-panel">
+        <h2>Account Details</h2>
+        <p class="muted">Enter your current password to confirm profile changes.</p>
+
+        <form id="profileForm">
+          <label>
+            Full Name
+            <input id="name" type="text" required />
+          </label>
+          <label>
+            Email
+            <input id="email" type="email" required />
+          </label>
+          <label>
+            Current Password
+            <input id="currentPassword" type="password" autocomplete="current-password" required />
+          </label>
+          <label>
+            New Password (optional)
+            <input id="newPassword" type="password" autocomplete="new-password" placeholder="Leave blank to keep current password" />
+          </label>
+          <button type="submit" class="btn primary">Save Changes</button>
+        </form>
+
+        <p id="msg" class="msg" role="status" aria-live="polite"></p>
+      </div>
+
+      <aside class="info-panel">
+        <h3>Current Role</h3>
+        <span id="roleBadge" class="badge user">user</span>
+        <div class="info-list">
+          <p><strong>Name:</strong> <span id="displayName"></span></p>
+          <p><strong>Email:</strong> <span id="displayEmail"></span></p>
+        </div>
+      </aside>
+    </section>
+  </div>
+
+  <script>
+    let currentUser;
+    try {
+      currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+    } catch {
+      currentUser = null;
+    }
+
+    if (!currentUser) {
+      window.location.href = '/login.html';
+    } else {
+      const form = document.getElementById('profileForm');
+      const msg = document.getElementById('msg');
+      const nameInput = document.getElementById('name');
+      const emailInput = document.getElementById('email');
+      const roleBadge = document.getElementById('roleBadge');
+      const dashboardLink = document.getElementById('dashboardLink');
+
+      nameInput.value = currentUser.name;
+      emailInput.value = currentUser.email;
+      document.getElementById('displayName').textContent = currentUser.name;
+      document.getElementById('displayEmail').textContent = currentUser.email;
+      roleBadge.textContent = currentUser.role;
+      roleBadge.className = `badge ${currentUser.role}`;
+      dashboardLink.href = currentUser.role === 'admin'
+        ? '/admin.html'
+        : currentUser.role === 'staff' ? '/staff.html' : '/user.html';
+      dashboardLink.textContent = `${currentUser.role.charAt(0).toUpperCase()}${currentUser.role.slice(1)} Dashboard`;
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        msg.textContent = '';
+        msg.className = 'msg';
+
+        const name = nameInput.value.trim();
+        const email = emailInput.value.trim();
+        const currentPassword = document.getElementById('currentPassword').value;
+        const password = document.getElementById('newPassword').value;
+
+        if (!name || !email || !currentPassword) {
+          msg.textContent = 'Name, email, and current password are required.';
+          msg.classList.add('error');
+          return;
+        }
+
+        try {
+          const response = await fetch(`/api/profile/${currentUser.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, currentPassword, password }),
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            msg.textContent = data.error || 'Profile update failed.';
+            msg.classList.add('error');
+            return;
+          }
+
+          currentUser = data.user;
+          sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+          document.getElementById('displayName').textContent = currentUser.name;
+          document.getElementById('displayEmail').textContent = currentUser.email;
+          document.getElementById('currentPassword').value = '';
+          document.getElementById('newPassword').value = '';
+          msg.textContent = data.message;
+          msg.classList.add('success');
+        } catch {
+          msg.textContent = 'Unable to update profile right now.';
+          msg.classList.add('error');
+        }
+      });
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('currentUser');
+      window.location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

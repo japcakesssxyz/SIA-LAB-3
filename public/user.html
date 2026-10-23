@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>User Dashboard</h1>
+        <p class="muted compact">Your account overview</p>
+      </div>
+      <div class="topbar-actions">
+        <a href="/profile.html" class="btn secondary">My Profile</a>
+        <button id="logoutBtn" class="btn danger">Logout</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="welcome-row">
+        <div class="dashboard-avatar">
+          <img id="userAvatar" class="profile-picture hidden" alt="User profile picture" />
+          <span id="userAvatarFallback" class="profile-picture-fallback">U</span>
+        </div>
+        <div>
+          <h2>Welcome, <span id="userName">...</span></h2>
+          <p class="muted">Signed in as <strong id="userEmail"></strong></p>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const currentUser = JSON.parse(sessionStorage.getItem('currentUser'));
+
+    if (!currentUser || currentUser.role !== 'user') {
+      window.location.href = '/login.html';
+    } else {
+      document.getElementById('userName').textContent = currentUser.name;
+      document.getElementById('userEmail').textContent = currentUser.email;
+      const avatar = document.getElementById('userAvatar');
+      const avatarFallback = document.getElementById('userAvatarFallback');
+      if (currentUser.avatarDataUrl) {
+        avatar.src = currentUser.avatarDataUrl;
+        avatar.classList.remove('hidden');
+        avatarFallback.classList.add('hidden');
+      } else {
+        avatarFallback.textContent = currentUser.name.trim().charAt(0).toUpperCase() || 'U';
+      }
+    }
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('currentUser');
+      window.location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>
